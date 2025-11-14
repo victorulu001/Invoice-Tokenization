@@ -1,0 +1,331 @@
+# TradeFlow Protocol
+> A blockchain-based trade finance platform enabling decentralized invoice financing, supply chain management, and payment settlements for global trade.
+
+##  Overview
+TradeFlow Protocol bridges traditional trade finance with DeFi, allowing importers, exporters, logistics providers, and financial institutions to collaborate on a transparent, immutable ledger. The protocol eliminates intermediaries, reduces settlement times, and provides instant access to working capital through invoice financing.
+
+##  Key Features
+- **Digital Invoice Management**: Create, approve, and track invoices on-chain
+- **Invoice Tokenization**: Convert invoices into tradeable digital assets
+- **Real-time Shipment Tracking**: Monitor goods movement with milestone verification
+- **Instant Invoice Financing**: Access working capital by factoring approved invoices
+- **Automated Settlements**: Smart contract-based payment execution with escrow protection
+- **Multi-party Reputation System**: Credit scoring based on trade completion history
+- **Dispute Resolution**: On-chain arbitration mechanisms for trade conflicts
+
+##  Architecture
+### Smart Contract Structure
+
+```
+TradeFlow Protocol
+├── Invoice Lifecycle Management
+├── Payment Settlement System
+├── Financing & Factoring Engine
+├── Logistics Tracking Module
+├── Reputation & Credit Scoring
+└── Dispute Resolution Framework
+```
+
+### Core Data Models
+1. **Trade Invoices**: Complete invoice records with parties, amounts, status, and tracking
+2. **Settlement Records**: Payment transaction audit trail
+3. **Participant Profiles**: Multi-role user accounts with reputation metrics
+4. **Financing Agreements**: Invoice factoring terms and conditions
+5. **Logistics Tracking**: Real-time shipment location and milestone data
+
+##  Getting Started
+### Prerequisites
+
+- Clarinet CLI installed
+- Stacks wallet for testing
+- Basic understanding of Clarity smart contracts
+
+### Installation
+
+```bash
+# Clone the repository
+git clone https://github.com/your-org/tradeflow-protocol.git
+cd tradeflow-protocol
+
+# Install dependencies
+clarinet integrate
+
+# Run tests
+clarinet test
+```
+
+### Deployment
+
+```bash
+# Check contract syntax
+clarinet check
+
+# Deploy to testnet
+clarinet deploy --testnet
+
+# Deploy to mainnet
+clarinet deploy --mainnet
+```
+
+##  Usage Guide
+### 1. Register as a Participant
+
+All users must register with their role(s) before using the platform:
+
+```clarity
+(contract-call? .tradeflow-protocol register-as-trade-participant
+    true   ;; exporter
+    false  ;; importer
+    false  ;; logistics
+    false  ;; financier
+)
+```
+
+**Available Roles:**
+- **Exporter**: Sellers who create invoices
+- **Importer**: Buyers who approve and pay invoices
+- **Logistics Provider**: Track and update shipment status
+- **Financier**: Provide invoice financing/factoring
+
+### 2. Create an Invoice
+
+Exporters create invoices for their trade transactions:
+
+```clarity
+(contract-call? .tradeflow-protocol issue-trade-invoice
+    'ST1IMPORTER123...           ;; importer address
+    u100000                       ;; amount in micro-STX
+    "USD"                         ;; currency code
+    u"Electronics shipment"       ;; goods description
+    u1050000                      ;; payment due block
+)
+```
+
+### 3. Approve Invoice
+
+Importers review and approve invoices:
+
+```clarity
+(contract-call? .tradeflow-protocol approve-issued-invoice
+    u1  ;; invoice ID
+)
+```
+
+### 4. Initiate Shipment Tracking
+
+Start tracking goods movement:
+
+```clarity
+(contract-call? .tradeflow-protocol initiate-shipment-tracking
+    u1                           ;; invoice ID
+    "TRACK123456"                ;; tracking number
+    u"Shanghai Port"             ;; origin location
+    u1045000                     ;; expected delivery block
+)
+```
+
+### 5. Update Shipment Location
+
+Logistics providers update shipment status:
+
+```clarity
+(contract-call? .tradeflow-protocol update-shipment-location
+    u1                           ;; invoice ID
+    u"In transit - Singapore"   ;; new location
+)
+```
+
+### 6. Arrange Invoice Financing
+
+Exporters can access immediate liquidity by factoring invoices:
+
+```clarity
+(contract-call? .tradeflow-protocol arrange-invoice-financing
+    u1                           ;; invoice ID
+    'ST1FINANCIER456...          ;; financier address
+    u500                          ;; interest rate (5% = 500 basis points)
+)
+```
+
+**How it works:**
+- Exporter receives discounted invoice amount immediately
+- Financier provides capital upfront
+- Importer pays full amount to financier at settlement
+
+### 7. Confirm Delivery
+
+Importers confirm receipt of goods:
+
+```clarity
+(contract-call? .tradeflow-protocol confirm-goods-received
+    u1  ;; invoice ID
+)
+```
+
+### 8. Settle Payment
+
+Importers pay the invoice amount:
+
+```clarity
+(contract-call? .tradeflow-protocol settle-invoice-payment
+    u1  ;; invoice ID
+)
+```
+
+**Payment Distribution:**
+- Exporter receives net amount (after platform fee)
+- Platform collects commission
+- Both parties earn reputation points
+
+### 9. Complete Financing Repayment
+
+If invoice was financed, importer repays financier:
+
+```clarity
+(contract-call? .tradeflow-protocol complete-financing-repayment
+    u1  ;; invoice ID
+)
+```
+
+##  Invoice Status Flow
+```
+DRAFT (0)
+    ↓
+APPROVED (1) ←→ CANCELLED (5)
+    ↓
+IN-TRANSIT (2) ←→ UNDER-DISPUTE (6)
+    ↓
+DELIVERED (3)
+    ↓
+SETTLED (4)
+```
+
+**Status Codes:**
+- `0` - Draft: Invoice created, pending approval
+- `1` - Approved: Importer confirmed, ready for shipment
+- `2` - In-Transit: Goods being shipped
+- `3` - Delivered: Goods received by importer
+- `4` - Settled: Payment completed
+- `5` - Cancelled: Invoice cancelled before shipment
+- `6` - Under-Dispute: Conflict raised by any party
+
+##  Fee Structure
+- **Platform Fee**: 2.5% (250 basis points) default
+- **Maximum Fee**: 10% (1000 basis points)
+- Fees collected on all settled invoices
+- Admin can adjust fees within limits
+
+##  Query Functions
+### Get Invoice Details
+
+```clarity
+(contract-call? .tradeflow-protocol fetch-invoice-details u1)
+```
+
+### Check User Profile
+
+```clarity
+(contract-call? .tradeflow-protocol fetch-participant-profile 'ST1USER...)
+```
+
+### View Financing Agreement
+
+```clarity
+(contract-call? .tradeflow-protocol fetch-financing-agreement u1)
+```
+
+### Track Shipment
+
+```clarity
+(contract-call? .tradeflow-protocol fetch-shipment-tracking u1)
+```
+
+### Calculate Fees
+
+```clarity
+(contract-call? .tradeflow-protocol compute-platform-fee u100000)
+```
+### Check Invoice Eligibility for Financing
+
+```clarity
+(contract-call? .tradeflow-protocol check-invoice-eligibility-for-financing u1)
+```
+
+##  Security Features
+### Input Validation
+- All string inputs validated for non-empty content
+- Block heights checked against current blockchain height
+- Amount validations prevent zero or negative values
+- Counterparty checks prevent self-dealing
+
+### Access Control
+- Role-based permissions for all operations
+- Multi-signature requirements for critical actions
+- Only authorized parties can update invoices
+- Financiers must be registered to provide funding
+
+### State Protection
+- Status transition validation prevents invalid flows
+- Double-payment protection
+- Duplicate invoice prevention
+- Escrow-like payment security
+
+##  Error Codes
+| Code | Constant | Description |
+|------|----------|-------------|
+| 100 | ERR-OWNER-ONLY | Only admin can perform this action |
+| 101 | ERR-INVOICE-NOT-FOUND | Invoice ID doesn't exist |
+| 102 | ERR-UNAUTHORIZED-ACCESS | User lacks permission |
+| 103 | ERR-DUPLICATE-INVOICE | Invoice already exists |
+| 104 | ERR-INVALID-AMOUNT | Amount is zero or negative |
+| 105 | ERR-INVOICE-ALREADY-PAID | Payment already processed |
+| 106 | ERR-INVOICE-CANCELLED | Invoice was cancelled |
+| 107 | ERR-INVALID-STATUS-TRANSITION | Invalid status change |
+| 108 | ERR-INSUFFICIENT-BALANCE | Not enough funds |
+| 109 | ERR-INVALID-COUNTERPARTY | Invalid trading partner |
+| 110 | ERR-FINANCING-NOT-FOUND | No financing agreement exists |
+| 111 | ERR-FINANCING-ALREADY-REPAID | Financing already settled |
+| 112 | ERR-EXPIRED-DUE-DATE | Payment deadline passed |
+| 113 | ERR-SHIPMENT-NOT-INITIALIZED | Tracking not started |
+| 114 | ERR-INVALID-INPUT | Input validation failed |
+
+##  Reputation System
+- **Starting Points**: 100 reputation points for new users
+- **Earning Points**: +10 points per completed trade
+- **Losing Points**: Disputes and cancellations reduce reputation
+- **Trade History**: Tracks total completed trades
+- **Credit Scoring**: Higher reputation = better financing terms
+
+##  Administrative Functions
+### Adjust Platform Fee
+
+Only the protocol administrator can modify fees:
+
+```clarity
+(contract-call? .tradeflow-protocol adjust-platform-fee-rate u300)
+```
+
+##  Use Cases
+1. **International Trade Finance**
+   - Exporter in China ships to importer in US
+   - Instant invoice financing provides working capital
+   - Blockchain tracking ensures transparency
+   - Automated settlement reduces friction
+
+2. **Supply Chain Visibility**
+   - Real-time tracking of shipments
+   - Milestone-based verification
+   - Multi-party coordination
+   - Dispute resolution mechanisms
+
+3. **Working Capital Optimization**
+   - Convert invoices to immediate cash
+   - Competitive financing rates
+   - No traditional bank delays
+   - Reputation-based lending
+
+4. **Cross-border Payments**
+   - Eliminate currency conversion delays
+   - Reduced transaction costs
+   - Transparent fee structure
+   - Immutable payment records
